@@ -51,6 +51,10 @@ public sealed class MHWildsPlayer(
     ILocalizationRepository localizationRepository) : CommonPlayer(process, scanService)
 {
     private const int MAX_DAMAGE_HISTORY_SIZE = 100;
+    // Stride between two entries of the quest-synced remote player damage array.
+    private const int REMOTE_PLAYER_DAMAGE_STRIDE = 0x98;
+    // Anything above this is a bogus read, not a real damage value.
+    private const float MAX_REMOTE_PLAYER_DAMAGE = 10_000_000f;
     private static readonly Lazy<AbnormalityDefinition[]> ConsumableDefinitions = new(static () =>
         AbnormalityRepository.FindAllAbnormalitiesBy(
             game: GameType.Wilds,
@@ -540,7 +544,18 @@ public sealed class MHWildsPlayer(
             offsets: AddressMap.GetOffsets("Quest::RemotePlayer::Damage")
         );
 
-        return await Memory.ReadAsync<float>(damagePointer + (index * 0x78));
+        // Remote player entries are 0x98 bytes apart. Reading them as `index * 0x78`
+        // made every remote player fall back into the first entry, so all of them
+        // ended up displaying the local player's damage.
+        float damage = await Memory.ReadAsync<float>(
+            damagePointer + (index * REMOTE_PLAYER_DAMAGE_STRIDE)
+        );
+
+        // Guard against garbage reads when the entry has not been populated yet.
+        if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0f || damage > MAX_REMOTE_PLAYER_DAMAGE)
+            return 0f;
+
+        return damage;
     }
 
     private async Task<string> GetPlayerNameAsync(MHWildsPlayerContext ctx)

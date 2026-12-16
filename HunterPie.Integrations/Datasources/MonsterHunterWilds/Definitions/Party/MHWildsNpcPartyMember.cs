@@ -9,7 +9,7 @@ public struct MHWildsNpcPartyMember
     [FieldOffset(0x10)] public Ref<MHWildsNpcCreation> CreationParams;
     [FieldOffset(0x28)] public nint ContextPointer;
     [FieldOffset(0x38)] public int Type;
-    [FieldOffset(0x44)] public int State;
+    [FieldOffset(0x3C)] public int State;
 
     public bool IsInParty()
     {
