@@ -181,16 +181,30 @@ public sealed class MHWildsMonster : CommonMonster
         _address = address;
         Id = basicData.Id;
 
-        Name = _nameService.GetName(
-            id: Id,
-            variant: Variant
-        );
+        Name = MHWildsMonsterNameOverrides.Resolve(ResolveGameVersion(process), Id)
+            ?? _nameService.GetName(
+                id: Id,
+                variant: Variant
+            );
 
         _cryptoService = cryptoService;
         _definition = MonsterRepository.FindBy(
             game: GameType.Wilds,
             id: Id
         ) ?? MonsterRepository.UnknownDefinition;
+    }
+
+    private static string? ResolveGameVersion(IGameProcess process)
+    {
+        try
+        {
+            return process.SystemProcess?.MainModule?.FileVersionInfo?.FileVersion;
+        }
+        catch
+        {
+            // The module might be gone if the game closed between two scans.
+            return null;
+        }
     }
 
     [ScannableMethod]
